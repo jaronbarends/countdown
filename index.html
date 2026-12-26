@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="nl-nl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+
+  <title>Countdown</title>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" href="/play/countdown/favicon/favicon-96x96.png" sizes="96x96" />
+  <link rel="icon" type="image/svg+xml" href="/play/countdown/favicon/favicon.svg" />
+  <link rel="shortcut icon" href="/play/countdown/favicon/favicon.ico" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/play/countdown/favicon/apple-touch-icon.png" />
+  <link rel="manifest" href="/play/countdown/favicon/site.webmanifest" />
+
+  <style>
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    .counter {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrapper">
+    <p id="counter" class="counter"></p>
+    <button id="btn" class="btn">Tijd aanpassen</button>
+  </div>
+
+  <script>
+    let toDate;
+    let toDateSecs;
+    const counterElm = document.getElementById(`counter`);
+    const btnElm = document.getElementById(`btn`);
+
+    const setBg = (secsLeft) => {
+      const perc = 50 * (1 - secsLeft / 60);
+      document.body.style.setProperty('--bg-color', `hsl(0, 100%, ${perc}%)`);
+    }
+
+    const tick = () => {
+      const nowTS = new Date().getTime();
+      const nowSecs = Math.floor(nowTS / 1000);
+      const totalSecsLeft = toDateSecs - nowSecs;
+      const minutesLeft = Math.max(Math.floor(totalSecsLeft / 60), 0);
+      const secsLeft = Math.max(totalSecsLeft % 60, 0);
+      const secsStr = ('' + secsLeft).padStart(2, '0');
+      const str = `${minutesLeft}:${secsStr}`;
+      counterElm.innerHTML = str;
+      document.title = str;
+      if (minutesLeft === 0) {
+        setBg(secsLeft);
+      }
+      if (minutesLeft > 0 || secsLeft > 0) {
+        setTimeout(tick, 1000);
+      }
+    }
+
+    const setToDateTS = () => {
+      // 20 > 20 minutes
+      // 20s > 20 seconds
+      // 1h20 > 1 hour, 20 minutes
+      // 31-10 
+      // 31-10-2046
+      // 31-10-2046 13:40
+      totalMins = 10;
+      totalMins = window.prompt('aantal minuten?');
+      toDateTS = new Date().getTime() + 60000 * totalMins;
+      toDateSecs = Math.round(toDateTS / 1000);
+    }
+
+    function jumpHandler() {
+      const counterW = counterElm.offsetWidth;
+      const bodyW = document.body.offsetWidth;
+      const bodyH = document.body.offsetHeight;
+      const counterH = 0.24 * bodyW; // 24vw, font-size of counter
+      const btnW = btnElm.offsetWidth;
+      const btnH = btnElm.offsetHeight;
+      
+      const areaTop = (bodyH - counterH) / 2;
+      const areaBottom = areaTop + counterH;
+      const areaLeft = (bodyW - counterW) / 2;
+      const areaRight = areaLeft + counterW;
+        
+      // get random coords
+      const availableH = bodyH - btnH;
+      const newY = Math.floor(availableH * Math.random());
+      let newX;
+      if (newY > (areaTop - btnH) && newY < (areaBottom - btnH)) {
+        // y value overlaps with area; exclude center
+        const gutterW = areaLeft;
+        const availableGutterW = areaLeft - btnW;
+        newX = Math.floor(availableGutterW * Math.random());
+        if (Math.random() > 0.5) {
+          // put in left or right gutter
+          newX += areaLeft + counterW;
+        }
+      } else {
+        const availableW = bodyW - btnW;
+        newX = Math.floor(availableH * Math.random());
+      }
+      const currX = btnElm.offsetLeft;
+      const currY = btnElm.offsetTop;
+
+      if (Math.abs(currX - newX) < 100 && Math.abs(currY - newY) < 100) {
+        jumpHandler();
+      } else {
+        jumpTo({from: {x: currX, y: currY}, to: {x: newX, y: newY }, i: 0})
+      }
+    }
+
+    function jumpTo({from, to, i}) {
+      const steps = 15;
+      if (i < steps) {
+        i++;
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
+        const stepX = dx / steps;
+        const stepY = dy / steps;
+        const topYRegular = from.y + i * stepY;
+        // go through pi radians during jump
+        const r = 200;
+        const angle = i * Math.PI / steps;
+        const topYExtra = r * Math.sin(angle);
+        const scale = 1 + 0.4 * Math.sin(angle);
+        btnElm.style.scale = scale;
+        btnElm.style.left = (from.x + i * stepX) + 'px';
+        btnElm.style.top = (topYRegular - topYExtra) + 'px';
+        setTimeout(() => {
+          jumpTo({from, to, i})
+        }, 5);
+      }
+    }
+
+    const init = () => {
+      setToDateTS();
+      tick();
+      btnElm.addEventListener('click', jumpHandler);
+    }
+
+    init();
+
+  </script>
+</body>
+
+<style>
+  html,
+  body,
+  .wrapper {
+    height: 100%;
+  }
+
+  body {
+    background: black;
+    --bg-color: hsl(0, 100%, 0%);
+    background-color: var(--bg-color);
+    color: white;
+    text-align: center;
+  }
+
+  .wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+  }
+
+  .counter {
+    font-size: 24vw;
+    font-variant-numeric: tabular-nums;
+    font-weight: bold;
+    line-height: 0;
+  }
+
+  .btn {
+    /* display: none; */
+    z-index: 1;
+    position: fixed;
+    bottom: 15vh;
+    left: calc(50vw - 10ch);
+    /* translate: -50% 0; */
+    font-size: 1.5vw;
+    padding:  0.5em 1em;
+    border-radius: 2ch;
+    width: 20ch;
+    height: 4ch;
+    background: transparent;
+    border:  0.075em solid currentColor;
+    color: rgba(255, 255, 255, 0.5);
+    transition: all 0.1s ease-out;
+  }
+</style>
+
+</html>
